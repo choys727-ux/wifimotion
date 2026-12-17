@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>모션 피트니스 (단독 실행형)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 상단 헤더 */
+    header {
+      background: #1e293b;
+      padding: 12px 16px;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand { font-size: 1.1rem; font-weight: 800; color: #38bdf8; }
+    .header-actions { display: flex; gap: 6px; align-items: center; }
+    .chip-btn {
+      padding: 7px 11px;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip-btn.on { background: #059669; border-color: #34d399; color: #fff; }
+    .chip-btn.tv { background: #2563eb; border-color: #60a5fa; color: #fff; }
+
+    /* 메인 컨테이너 */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* 탭 */
+    .tabs { display: flex; gap: 8px; }
+    .tab {
+      flex: 1;
+      padding: 11px;
+      border: none;
+      border-radius: 10px;
+      background: #1e293b;
+      color: #94a3b8;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .tab.active { background: #3b82f6; color: #fff; }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    /* 설정 영역 */
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 1rem;
+    }
+    .exercise-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 640px) {
+      .exercise-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .ex-btn {
+      padding: 11px 8px;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #cbd5e1;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .ex-btn.selected {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #fff;
+    }
+
+    /* TV 미러링 겸 메인 스테이지 */
+    .stage {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    @media (min-width: 680px) {
+      .stage { grid-template-columns: 0.9fr 1.1fr; }
+    }
+    .svg-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+      border-radius: 14px;
+      border: 1px solid #334155;
+      padding: 10px;
+    }
+    #charSvg { width: 100%; max-width: 260px; height: 260px; }
+
+    .stats-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+    }
+    .ex-badge {
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: #334155;
+      color: #e2e8f0;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .ex-badge.running { background: #065f46; color: #6ee7b7; }
+    .ex-badge.warn { background: #7f1d1d; color: #fca5a5; }
+    .big-count {
+      font-size: 5rem;
+      font-weight: 900;
+      color: #34d399;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      margin: 4px 0;
+    }
+    .big-unit { font-size: 1.1rem; color: #cbd5e1; font-weight: 600; }
+    .timer {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #fbbf24;
+      font-variant-numeric: tabular-nums;
+    }
+    canvas {
+      width: 100%;
+      height: 130px;
+      background: #0f172a;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      margin-top: 6px;
+    }
+
+    /* 액션 버튼 */
+    .action-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .action-btn.start { background: #059669; }
+    .action-btn.stop { background: #ef4444; }
+    .action-btn.secondary { background: #475569; padding: 11px; font-size: 0.92rem; }
+
+    /* 기록 리스트 */
+    .log-item {
+      border-bottom: 1px solid #334155;
+      padding: 11px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .log-meta { color: #94a3b8; font-size: 0.8rem; margin-top: 2px; }
+    .log-val { font-size: 1.1rem; font-weight: 800; color: #34d399; white-space: nowrap; }
+    .empty-msg { color: #64748b; text-align: center; padding: 20px 0; }
+
+    /* TV 미러링 집중 모드 */
+    body.tv-mode .hide-in-tv { display: none !important; }
+    body.tv-mode main { max-width: 100%; padding: 10px 16px; }
+    body.tv-mode .big-count { font-size: 6.5rem; }
+    body.tv-mode #charSvg { max-width: 320px; height: 320px; }
+
+    .hidden { display: none !important; }
+    .hint {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-top: 8px;
+      line-height: 1.4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">모션 피트니스</div>
+    <div class="header-actions">
+      <button id="ttsBtn" class="chip-btn on">음성 ON</button>
+      <button id="tvModeBtn" class="chip-btn tv">TV 미러링 모드</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs hide-in-tv">
+      <button id="tabWork" class="tab active">운동하기</button>
+      <button id="tabLog" class="tab">내 기록 보기</button>
+    </div>
+
+    <!-- 운동 탭 -->
+    <div id="workView">
+      <!-- 이름 및 종목 선택 -->
+      <div class="card setup-grid hide-in-tv" style="margin-bottom: 14px;">
+        <div>
+          <label for="userName">이름 (기록 저장용)</label>
+          <input id="userName" type="text" placeholder="이름을 입력하세요" maxlength="12" />
+        </div>
+        <div>
+          <label>운동 종목 선택</label>
+          <div class="exercise-grid" id="exGrid">
+            <button class="ex-btn selected" data-ex="both_hands">두 손 흔들기</button>
+            <button class="ex-btn" data-ex="left_hand">왼손 흔들기</button>
+            <button class="ex-btn" data-ex="right_hand">오른손 흔들기</button>
+            <button class="ex-btn" data-ex="squat">스쿼트</button>
+            <button class="ex-btn" data-ex="left_leg">왼발 들기</button>
+            <button class="ex-btn" data-ex="right_leg">오른발 들기</button>
+            <button class="ex-btn" data-ex="plate_spin">접시 돌리기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 실시간 스테이지 (TV 미러링 핵심 화면) -->
+      <div class="card">
+        <div class="stage">
+          <!-- SVG 캐릭터 -->
+          <div class="svg-box">
+            <svg id="charSvg" viewBox="0 0 240 280">
+              <line x1="40" y1="255" x2="200" y2="255" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+              <g id="charBody" transform="translate(0, 0)">
+                <circle cx="120" cy="60" r="24" fill="#38bdf8"/>
+                <line x1="120" y1="84" x2="120" y2="165" stroke="#e2e8f0" stroke-width="14" stroke-linecap="round"/>
+                <line id="leftArm" x1="120" y1="100" x2="72" y2="145" stroke="#34d399" stroke-width="12" stroke-linecap="round"/>
+                <line id="rightArm" x1="120" y1="100" x2="168" y2="145" stroke="#34d399" stroke-width="12" stroke-linecap="round"/>
+                <line id="leftLeg" x1="120" y1="165" x2="92" y2="248" stroke="#94a3b8" stroke-width="14" stroke-linecap="round"/>
+                <line id="rightLeg" x1="120" y1="165" x2="148" y2="248" stroke="#94a3b8" stroke-width="14" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
+
+          <!-- 수치 & 그래프 -->
+          <div class="stats-box">
+            <div class="ex-badge" id="statusBadge">두 손 흔들기 · 대기 중</div>
+            <div class="big-count" id="bigCount">0</div>
+            <div class="big-unit" id="bigUnit">회</div>
+            <div class="timer" id="timerText">00:00</div>
+            <canvas id="vizCanvas" width="460" height="130"></canvas>
+          </div>
+        </div>
+
+        <button id="toggleBtn" class="action-btn start">센서 켜기 & 운동 시작</button>
+        <div class="hint hide-in-tv">
+          • iPhone(Safari)은 버튼 터치 후 모션 센서 권한을 <b>허용</b>해 주세요.<br>
+          • TV로 미러링(Smart View / AirPlay)한 뒤 <b>[TV 미러링 모드]</b>를 누르면 화면이 깔끔하게 확대됩니다.
+        </div>
+      </div>
+    </div>
+
+    <!-- 기록 탭 -->
+    <div id="logView" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h2 style="margin:0; font-size:1.1rem;">저장된 운동 기록</h2>
+          <button id="clearLogBtn" class="chip-btn">전체 삭제</button>
+        </div>
+        <div id="logList"></div>
+        <button id="csvBtn" class="action-btn secondary" style="margin-top:12px;">CSV 파일로 내보내기</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const EXERCISE_MAP = {
+      both_hands: { name: '두 손 흔들기', unit: '회', mode: 'count' },
+      left_hand:  { name: '왼손 흔들기', unit: '회', mode: 'count' },
+      right_hand: { name: '오른손 흔들기', unit: '회', mode: 'count' },
+      squat:      { name: '스쿼트', unit: '회', mode: 'count' },
+      left_leg:   { name: '왼발 들기', unit: '초', mode: 'hold' },
+      right_leg:  { name: '오른발 들기', unit: '초', mode: 'hold' },
+      plate_spin: { name: '접시 돌리기', unit: '바퀴', mode: 'spin' }
+    };
+
+    const STORAGE_KEY_RECORDS = 'solo_motion_records_v1';
+    const STORAGE_KEY_NAME = 'solo_motion_user_name';
+
+    // DOM 참조
+    const userNameInput = document.getElementById('userName');
+    const ttsBtn = document.getElementById('ttsBtn');
+    const tvModeBtn = document.getElementById('tvModeBtn');
+    const statusBadge = document.getElementById('statusBadge');
+    const bigCount = document.getElementById('bigCount');
+    const bigUnit = document.getElementById('bigUnit');
+    const timerText = document.getElementById('timerText');
+    const toggleBtn = document.getElementById('toggleBtn');
+
+    // SVG 캐릭터 요소
+    const charBody = document.getElementById('charBody');
+    const leftArm = document.getElementById('leftArm');
+    const rightArm = document.getElementById('rightArm');
+    const leftLeg = document.getElementById('leftLeg');
+    const rightLeg = document.getElementById('rightLeg');
+
+    // Canvas 시각화
+    const canvas = document.getElementById('vizCanvas');
+    const ctx = canvas.getContext('2d');
+    const magHistory = new Array(60).fill(0);
+    const orbitPoints = [];
+
+    // 상태 변수
+    userNameInput.value = localStorage.getItem(STORAGE_KEY_NAME) || '';
+    let selectedEx = 'both_hands';
+    let isRunning = false;
+    let ttsEnabled = true;
+    let startTime = 0;
+    let timerInterval = null;
+    let wakeLock = null;
+
+    let count = 0;
+    let holdSec = 0;
+    let lastRepTime = 0;
+    let lastDrawTime = 0;
+    let beta = 0, gamma = 0;
+    let unstable = false;
+    let squatDown = false;
+    let visitedQuads = new Set();
+
+    // TTS 음성 안내 (오프라인 브라우저 내장)
+    function speak(text) {
+      if (!ttsEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ko-KR';
+        u.rate = 1.05;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    ttsBtn.addEventListener('click', () => {
+      ttsEnabled = !ttsEnabled;
+      ttsBtn.textContent = ttsEnabled ? '음성 ON' : '음성 OFF';
+      ttsBtn.classList.toggle('on', ttsEnabled);
+      if (ttsEnabled) speak('음성 안내를 켰습니다.');
+    });
+
+    tvModeBtn.addEventListener('click', () => {
+      const active = document.body.classList.toggle('tv-mode');
+      tvModeBtn.textContent = active ? '설정 보기' : 'TV 미러링 모드';
+    });
+
+    // 탭 전환
+    const tabWork = document.getElementById('tabWork');
+    const tabLog = document.getElementById('tabLog');
+    const workView = document.getElementById('workView');
+    const logView = document.getElementById('logView');
+
+    tabWork.addEventListener('click', () => {
+      tabWork.classList.add('active'); tabLog.classList.remove('active');
+      workView.classList.remove('hidden'); logView.classList.add('hidden');
+    });
+    tabLog.addEventListener('click', () => {
+      tabLog.classList.add('active'); tabWork.classList.remove('active');
+      logView.classList.remove('hidden'); workView.classList.add('hidden');
+      renderLogs();
+    });
+
+    // 종목 선택
+    document.querySelectorAll('.ex-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isRunning) return alert('운동 중에는 종목을 바꿀 수 없습니다.');
+        document.querySelectorAll('.ex-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedEx = btn.dataset.ex;
+        const info = EXERCISE_MAP[selectedEx];
+        bigUnit.textContent = info.unit;
+        bigCount.textContent = '0';
+        statusBadge.textContent = `${info.name} · 대기 중`;
+        statusBadge.className = 'ex-badge';
+        orbitPoints.length = 0;
+        resetCharacterPose(selectedEx);
+      });
+    });
+
+    function getUserName() {
+      const name = userNameInput.value.trim() || '사용자';
+      localStorage.setItem(STORAGE_KEY_NAME, name);
+      return name;
+    }
+
+    function formatTime(sec) {
+      const s = Math.floor(sec || 0);
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    // Wake Lock (화면 꺼짐 방지)
+    async function requestWakeLock() {
+      if ('wakeLock' in navigator) {
+        try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+      }
+    }
+    function releaseWakeLock() {
+      if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    }
+
+    // SVG 캐릭터 제어
+    function resetCharacterPose(ex) {
+      charBody.setAttribute('transform', 'translate(0, 0)');
+      leftArm.setAttribute('x2', '72'); leftArm.setAttribute('y2', '145');
+      rightArm.setAttribute('x2', '168'); rightArm.setAttribute('y2', '145');
+      leftLeg.setAttribute('x2', '92'); leftLeg.setAttribute('y2', '248');
+      rightLeg.setAttribute('x2', '148'); rightLeg.setAttribute('y2', '248');
+      if (ex === 'left_leg') {
+        leftLeg.setAttribute('x2', '78'); leftLeg.setAttribute('y2', '195');
+      } else if (ex === 'right_leg') {
+        rightLeg.setAttribute('x2', '162'); rightLeg.setAttribute('y2', '195');
+      }
+    }
+
+    function updateCharacter(ex, mag, b, g) {
+      const intensity = Math.min(Math.max((mag - 9.8) / 14, 0), 1);
+      if (ex === 'both_hands') {
+        const y = 145 - intensity * 85;
+        leftArm.setAttribute('y2', y);
+        rightArm.setAttribute('y2', y);
+      } else if (ex === 'left_hand') {
+        leftArm.setAttribute('y2', 145 - intensity * 90);
+        rightArm.setAttribute('y2', 145);
+      } else if (ex === 'right_hand') {
+        rightArm.setAttribute('y2', 145 - intensity * 90);
+        leftArm.setAttribute('y2', 145);
+      } else if (ex === 'squat') {
+        charBody.setAttribute('transform', `translate(0, ${intensity * 48})`);
+        leftArm.setAttribute('y2', 110);
+        rightArm.setAttribute('y2', 110);
+      } else if (ex === 'left_leg') {
+        leftLeg.setAttribute('x2', '78'); leftLeg.setAttribute('y2', 195 + (mag > 12 ? 12 : 0));
+      } else if (ex === 'right_leg') {
+        rightLeg.setAttribute('x2', '162'); rightLeg.setAttribute('y2', 195 + (mag > 12 ? 12 : 0));
+      } else if (ex === 'plate_spin') {
+        const dx = Math.max(-40, Math.min(40, g || 0));
+        const dy = Math.max(-40, Math.min(40, b || 0));
+        leftArm.setAttribute('x2', 80 + dx * 0.7);
+        leftArm.setAttribute('y2', 100 + dy * 0.7);
+        rightArm.setAttribute('x2', 160 + dx * 0.7);
+        rightArm.setAttribute('y2', 100 + dy * 0.7);
+      }
+    }
+
+    // Canvas 그래프 / 궤적
+    function drawWave(mag) {
+      magHistory.push(mag || 0);
+      if (magHistory.length > 60) magHistory.shift();
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const thY = canvas.height - (14.5 / 32) * canvas.height;
+      ctx.strokeStyle = '#ef4444';
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(0, thY); ctx.lineTo(canvas.width, thY); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      magHistory.forEach((v, i) => {
+        const x = (i / (magHistory.length - 1)) * canvas.width;
+        const y = canvas.height - Math.min(v / 32, 1) * canvas.height;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function drawOrbit(b, g) {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const r = 52;
+      const x = cx + Math.max(-1, Math.min(1, (g || 0) / 35)) * r;
+      const y = cy + Math.max(-1, Math.min(1, (b || 0) / 35)) * r;
+
+      orbitPoints.push({ x, y });
+      if (orbitPoints.length > 40) orbitPoints.shift();
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      orbitPoints.forEach((pt, i) => {
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 센서 이벤트 처리
+    function handleOrientation(e) {
+      beta = e.beta || 0;
+      gamma = e.gamma || 0;
+
+      if (!isRunning || selectedEx !== 'plate_spin') return;
+      const now = Date.now();
+      const radius = Math.sqrt(beta * beta + gamma * gamma);
+      if (radius < 12) return;
+
+      let q = 0;
+      if (beta >= 0 && gamma >= 0) q = 1;
+      else if (beta >= 0 && gamma < 0) q = 2;
+      else if (beta < 0 && gamma < 0) q = 3;
+      else q = 4;
+
+      visitedQuads.add(q);
+      if (visitedQuads.size === 4 && now - lastRepTime > 500) {
+        visitedQuads.clear();
+        count += 1;
+        lastRepTime = now;
+        bigCount.textContent = count;
+        if (navigator.vibrate) navigator.vibrate(45);
+        speak(`${count}바퀴`);
+      }
+    }
+
+    function handleMotion(e) {
+      if (!isRunning) return;
+      const now = Date.now();
+      const acc = e.accelerationIncludingGravity || e.acceleration;
+      if (!acc) return;
+
+      const x = acc.x || 0, y = acc.y || 0, z = acc.z || 0;
+      const mag = Math.sqrt(x * x + y * y + z * z);
+
+      if (selectedEx === 'both_hands' || selectedEx === 'left_hand' || selectedEx === 'right_hand') {
+        if (mag > 14.5 && now - lastRepTime > 320) {
+          count += 1;
+          lastRepTime = now;
+          bigCount.textContent = count;
+          if (navigator.vibrate) navigator.vibrate(35);
+          speak(`${count}`);
+        }
+      } else if (selectedEx === 'squat') {
+        if (mag < 8.2) squatDown = true;
+        if (squatDown && mag > 12.2 && now - lastRepTime > 700) {
+          squatDown = false;
+          count += 1;
+          lastRepTime = now;
+          bigCount.textContent = count;
+          if (navigator.vibrate) navigator.vibrate(50);
+          speak(`${count}`);
+        }
+      } else if (selectedEx === 'left_leg' || selectedEx === 'right_leg') {
+        unstable = Math.abs(mag - 9.8) > 3.2;
+      }
+
+      // 20Hz(50ms) 화면 갱신 스로틀링
+      if (now - lastDrawTime >= 50) {
+        lastDrawTime = now;
+        const info = EXERCISE_MAP[selectedEx];
+        if (info.mode === 'hold') {
+          if (!unstable) {
+            holdSec = (now - startTime) / 1000;
+            bigCount.textContent = holdSec.toFixed(1);
+            statusBadge.textContent = `${info.name} · 잘 버티고 있습니다!`;
+            statusBadge.className = 'ex-badge running';
+          } else {
+            statusBadge.textContent = `${info.name} · 균형이 흔들립니다!`;
+            statusBadge.className = 'ex-badge warn';
+          }
+        }
+        updateCharacter(selectedEx, mag, beta, gamma);
+        if (selectedEx === 'plate_spin') drawOrbit(beta, gamma);
+        else drawWave(mag);
+      }
+    }
+
+    async function startExercise() {
+      // iOS 13+ 모션 센서 권한 요청
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        try {
+          const perm = await DeviceMotionEvent.requestPermission();
+          if (perm !== 'granted') {
+            alert('모션 센서 권한이 거부되었습니다. Safari 설정에서 허용해 주세요.');
+            return;
+          }
+        } catch (err) {
+          alert('센서 권한 요청 중 오류가 발생했습니다: ' + err.message);
+          return;
+        }
+      }
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+      }
+
+      const info = EXERCISE_MAP[selectedEx];
+      count = 0; holdSec = 0; visitedQuads.clear(); squatDown = false; unstable = false;
+      bigCount.textContent = '0';
+      timerText.textContent = '00:00';
+      startTime = Date.now();
+      isRunning = true;
+
+      window.addEventListener('devicemotion', handleMotion);
+      window.addEventListener('deviceorientation', handleOrientation);
+      requestWakeLock();
+
+      toggleBtn.textContent = '운동 종료 및 기록 저장';
+      toggleBtn.className = 'action-btn stop';
+      statusBadge.textContent = `${info.name} · 측정 중`;
+      statusBadge.className = 'ex-badge running';
+      speak(`${info.name} 시작합니다!`);
+
+      timerInterval = setInterval(() => {
+        timerText.textContent = formatTime((Date.now() - startTime) / 1000);
+      }, 250);
+    }
+
+    function stopExercise() {
+      isRunning = false;
+      window.removeEventListener('devicemotion', handleMotion);
+      window.removeEventListener('deviceorientation', handleOrientation);
+      clearInterval(timerInterval);
+      releaseWakeLock();
+
+      const info = EXERCISE_MAP[selectedEx];
+      const durationSec = (Date.now() - startTime) / 1000;
+      const rec = {
+        date: new Date().toLocaleString('ko-KR'),
+        userName: getUserName(),
+        exercise: selectedEx,
+        exerciseName: info.name,
+        count,
+        holdSec: Number(holdSec.toFixed(1)),
+        durationSec: Number(durationSec.toFixed(1))
+      };
+
+      const list = loadRecords();
+      list.unshift(rec);
+      localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(list));
+
+      toggleBtn.textContent = '센서 켜기 & 운동 시작';
+      toggleBtn.className = 'action-btn start';
+      statusBadge.textContent = `${info.name} · 저장 완료`;
+      statusBadge.className = 'ex-badge';
+
+      const resultText = info.mode === 'hold' ? `${rec.holdSec}초` : `${rec.count}${info.unit}`;
+      speak(`수고하셨습니다! ${info.name}, ${resultText} 완료했습니다.`);
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      if (isRunning) stopExercise();
+      else startExercise();
+    });
+
+    // 기록 관리
+    function loadRecords() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_RECORDS) || '[]'); }
+      catch { return []; }
+    }
+
+    function renderLogs() {
+      const list = loadRecords();
+      const box = document.getElementById('logList');
+      if (!list.length) {
+        box.innerHTML = '<div class="empty-msg">저장된 기록이 없습니다.</div>';
+        return;
+      }
+      box.innerHTML = list.map(r => {
+        const info = EXERCISE_MAP[r.exercise] || { mode: 'count', unit: '회' };
+        const val = info.mode === 'hold' ? `${r.holdSec}초` : `${r.count}${info.unit}`;
+        return `
+          <div class="log-item">
+            <div>
+              <div><strong>${r.userName}</strong> · ${r.exerciseName}</div>
+              <div class="log-meta">${r.date} (${Math.round(r.durationSec)}초 진행)</div>
+            </div>
+            <div class="log-val">${val}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('clearLogBtn').addEventListener('click', () => {
+      if (!confirm('저장된 모든 운동 기록을 삭제할까요?')) return;
+      localStorage.removeItem(STORAGE_KEY_RECORDS);
+      renderLogs();
+    });
+
+    document.getElementById('csvBtn').addEventListener('click', () => {
+      const list = loadRecords();
+      if (!list.length) return alert('내보낼 기록이 없습니다.');
+      const header = '날짜,이름,종목,횟수,버티기시간(초),총운동시간(초)\n';
+      const rows = list.map(r =>
+        `"${r.date}","${r.userName}","${r.exerciseName}",${r.count},${r.holdSec},${r.durationSec}`
+      ).join('\n');
+      const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `motion_records_${Date.now()}.csv`;
+      a.click();
+    });
+  </script>
+</body>
+</html>
