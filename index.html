@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>모션 피트니스 (단독 실행형)</title>
+  <title>모션 피트니스 (통계 대시보드 포함)</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -38,15 +38,18 @@
       font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
     }
-    .chip-btn.on { background: #059669; border-color: #34d399; color: #fff; }
+    .chip-btn:hover { background: #1e293b; }
+    .chip-btn.on, .chip-btn.active { background: #059669; border-color: #34d399; color: #fff; }
     .chip-btn.tv { background: #2563eb; border-color: #60a5fa; color: #fff; }
+    .chip-btn.danger { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
 
     /* 메인 컨테이너 */
     main {
       flex: 1;
       width: 100%;
-      max-width: 960px;
+      max-width: 1040px;
       margin: 0 auto;
       padding: 14px;
       display: flex;
@@ -75,28 +78,34 @@
       border-radius: 16px;
       padding: 16px;
     }
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
 
     /* 설정 영역 */
-    .setup-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
+    .setup-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
     label {
       display: block;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: #94a3b8;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
       font-weight: 600;
     }
-    input[type="text"] {
+    input[type="text"], input[type="date"], select {
       width: 100%;
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid #475569;
       background: #0f172a;
       color: #fff;
-      font-size: 1rem;
+      font-size: 0.95rem;
     }
     .exercise-grid {
       display: grid;
@@ -117,103 +126,154 @@
       cursor: pointer;
       text-align: center;
     }
-    .ex-btn.selected {
-      background: #2563eb;
-      border-color: #60a5fa;
-      color: #fff;
-    }
+    .ex-btn.selected { background: #2563eb; border-color: #60a5fa; color: #fff; }
 
-    /* TV 미러링 겸 메인 스테이지 */
-    .stage {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-      align-items: center;
-    }
-    @media (min-width: 680px) {
-      .stage { grid-template-columns: 0.9fr 1.1fr; }
-    }
+    /* 운동 스테이지 */
+    .stage { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: center; }
+    @media (min-width: 680px) { .stage { grid-template-columns: 0.9fr 1.1fr; } }
     .svg-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: #0f172a;
-      border-radius: 14px;
-      border: 1px solid #334155;
-      padding: 10px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #0f172a; border-radius: 14px; border: 1px solid #334155; padding: 10px;
     }
     #charSvg { width: 100%; max-width: 260px; height: 260px; }
-
     .stats-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 6px;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
     }
     .ex-badge {
-      padding: 5px 14px;
-      border-radius: 999px;
-      background: #334155;
-      color: #e2e8f0;
-      font-size: 0.9rem;
-      font-weight: 700;
+      padding: 5px 14px; border-radius: 999px; background: #334155; color: #e2e8f0;
+      font-size: 0.9rem; font-weight: 700;
     }
     .ex-badge.running { background: #065f46; color: #6ee7b7; }
     .ex-badge.warn { background: #7f1d1d; color: #fca5a5; }
     .big-count {
-      font-size: 5rem;
-      font-weight: 900;
-      color: #34d399;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      margin: 4px 0;
+      font-size: 5rem; font-weight: 900; color: #34d399; line-height: 1;
+      font-variant-numeric: tabular-nums; margin: 4px 0;
     }
     .big-unit { font-size: 1.1rem; color: #cbd5e1; font-weight: 600; }
     .timer {
-      font-size: 1.4rem;
-      font-weight: 800;
-      color: #fbbf24;
-      font-variant-numeric: tabular-nums;
+      font-size: 1.4rem; font-weight: 800; color: #fbbf24; font-variant-numeric: tabular-nums;
     }
-    canvas {
-      width: 100%;
-      height: 130px;
-      background: #0f172a;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      margin-top: 6px;
+    #vizCanvas {
+      width: 100%; height: 130px; background: #0f172a; border-radius: 10px;
+      border: 1px solid #334155; margin-top: 6px;
     }
 
     /* 액션 버튼 */
     .action-btn {
-      width: 100%;
-      padding: 15px;
-      border: none;
-      border-radius: 12px;
-      font-size: 1.08rem;
-      font-weight: 800;
-      color: #fff;
-      cursor: pointer;
-      margin-top: 8px;
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      font-size: 1.05rem; font-weight: 800; color: #fff; cursor: pointer; margin-top: 8px;
     }
     .action-btn.start { background: #059669; }
     .action-btn.stop { background: #ef4444; }
-    .action-btn.secondary { background: #475569; padding: 11px; font-size: 0.92rem; }
+    .action-btn.secondary { background: #475569; padding: 10px 14px; font-size: 0.88rem; margin-top: 0; width: auto; }
 
-    /* 기록 리스트 */
-    .log-item {
-      border-bottom: 1px solid #334155;
-      padding: 11px 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+    /* ========== 통계 대시보드 ========== */
+    .dash-stack { display: flex; flex-direction: column; gap: 14px; }
+
+    /* 기간/필터 바 */
+    .filter-top {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
     }
-    .log-meta { color: #94a3b8; font-size: 0.8rem; margin-top: 2px; }
-    .log-val { font-size: 1.1rem; font-weight: 800; color: #34d399; white-space: nowrap; }
-    .empty-msg { color: #64748b; text-align: center; padding: 20px 0; }
+    .range-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-grid {
+      display: grid; grid-template-columns: 1fr; gap: 8px;
+    }
+    @media (min-width: 680px) {
+      .filter-grid { grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr auto; align-items: end; }
+    }
+
+    /* 1단: KPI 4칸 */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+    }
+    @media (min-width: 680px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .kpi-card {
+      background: #0f172a; border: 1px solid #334155; border-radius: 14px; padding: 14px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .kpi-label { font-size: 0.8rem; color: #94a3b8; font-weight: 600; }
+    .kpi-val {
+      font-size: 1.9rem; font-weight: 900; color: #f8fafc; line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-val.emerald { color: #34d399; }
+    .kpi-val.amber { color: #fbbf24; }
+    .kpi-val.sky { color: #38bdf8; }
+    .kpi-delta { font-size: 0.78rem; color: #94a3b8; font-weight: 700; }
+    .kpi-delta.up { color: #34d399; }
+    .kpi-delta.down { color: #f87171; }
+
+    /* 2단 & 3단: 반응형 2열 */
+    .dash-charts {
+      display: grid; grid-template-columns: 1fr; gap: 14px;
+    }
+    @media (min-width: 780px) {
+      .dash-charts { grid-template-columns: 1.25fr 1fr; }
+    }
+    #trendCanvas {
+      width: 100%; height: 210px; background: #0f172a; border-radius: 12px;
+      border: 1px solid #334155; display: block; cursor: pointer;
+    }
+    .chart-hint { font-size: 0.78rem; color: #94a3b8; margin-top: 6px; }
+
+    /* 종목별 비중 바 */
+    .share-list { display: flex; flex-direction: column; gap: 10px; }
+    .share-row { cursor: pointer; padding: 4px; border-radius: 8px; }
+    .share-row:hover { background: #0f172a; }
+    .share-row.selected { outline: 1px solid #38bdf8; background: #0f172a; }
+    .share-head {
+      display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px;
+    }
+    .share-bar-bg {
+      width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden;
+      border: 1px solid #334155;
+    }
+    .share-bar-fill { height: 100%; background: #38bdf8; border-radius: 999px; transition: width 0.25s; }
+
+    /* PR(최고 기록) 배지 리스트 */
+    .pr-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    @media (min-width: 680px) {
+      .pr-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .pr-card {
+      background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 10px 12px;
+    }
+    .pr-name { font-size: 0.82rem; color: #cbd5e1; font-weight: 700; }
+    .pr-val { font-size: 1.25rem; font-weight: 900; color: #fbbf24; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+    .pr-date { font-size: 0.72rem; color: #64748b; }
+
+    /* 상세 기록 리스트 */
+    .log-item {
+      border-bottom: 1px solid #334155; padding: 12px 0;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-main { flex: 1; min-width: 0; }
+    .log-meta { color: #94a3b8; font-size: 0.78rem; margin-top: 3px; }
+    .log-memo {
+      margin-top: 6px; padding: 6px 9px; background: #0f172a; border-left: 3px solid #38bdf8;
+      border-radius: 6px; font-size: 0.82rem; color: #e2e8f0; word-break: break-word;
+    }
+    .log-side { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .log-val { font-size: 1.15rem; font-weight: 900; color: #34d399; white-space: nowrap; }
+    .log-actions { display: flex; gap: 5px; }
+    .mini-btn {
+      padding: 4px 8px; border-radius: 6px; border: 1px solid #475569;
+      background: #0f172a; color: #cbd5e1; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+    }
+    .mini-btn.del { border-color: #ef4444; color: #fca5a5; }
+
+    /* 백업 툴바 */
+    .backup-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px;
+      border-top: 1px solid #334155;
+    }
+    .empty-msg { color: #94a3b8; text-align: center; padding: 24px 10px; font-size: 0.92rem; }
 
     /* TV 미러링 집중 모드 */
     body.tv-mode .hide-in-tv { display: none !important; }
@@ -222,13 +282,7 @@
     body.tv-mode #charSvg { max-width: 320px; height: 320px; }
 
     .hidden { display: none !important; }
-    .hint {
-      font-size: 0.8rem;
-      color: #94a3b8;
-      margin-top: 8px;
-      line-height: 1.4;
-      text-align: center;
-    }
+    .hint { font-size: 0.8rem; color: #94a3b8; margin-top: 8px; line-height: 1.4; text-align: center; }
   </style>
 </head>
 <body>
@@ -243,16 +297,21 @@
   <main>
     <div class="tabs hide-in-tv">
       <button id="tabWork" class="tab active">운동하기</button>
-      <button id="tabLog" class="tab">내 기록 보기</button>
+      <button id="tabLog" class="tab">기록 & 통계 대시보드</button>
     </div>
 
-    <!-- 운동 탭 -->
+    <!-- ==================== 운동 탭 ==================== -->
     <div id="workView">
-      <!-- 이름 및 종목 선택 -->
       <div class="card setup-grid hide-in-tv" style="margin-bottom: 14px;">
-        <div>
-          <label for="userName">이름 (기록 저장용)</label>
-          <input id="userName" type="text" placeholder="이름을 입력하세요" maxlength="12" />
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <label for="userName">이름 (기록 저장용)</label>
+            <input id="userName" type="text" placeholder="이름을 입력하세요" maxlength="12" />
+          </div>
+          <div>
+            <label for="workoutMemo">운동 메모 (선택)</label>
+            <input id="workoutMemo" type="text" placeholder="예: 컨디션 양호, 아침 운동" maxlength="60" />
+          </div>
         </div>
         <div>
           <label>운동 종목 선택</label>
@@ -268,10 +327,8 @@
         </div>
       </div>
 
-      <!-- 실시간 스테이지 (TV 미러링 핵심 화면) -->
       <div class="card">
         <div class="stage">
-          <!-- SVG 캐릭터 -->
           <div class="svg-box">
             <svg id="charSvg" viewBox="0 0 240 280">
               <line x1="40" y1="255" x2="200" y2="255" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
@@ -286,7 +343,6 @@
             </svg>
           </div>
 
-          <!-- 수치 & 그래프 -->
           <div class="stats-box">
             <div class="ex-badge" id="statusBadge">두 손 흔들기 · 대기 중</div>
             <div class="big-count" id="bigCount">0</div>
@@ -299,20 +355,133 @@
         <button id="toggleBtn" class="action-btn start">센서 켜기 & 운동 시작</button>
         <div class="hint hide-in-tv">
           • iPhone(Safari)은 버튼 터치 후 모션 센서 권한을 <b>허용</b>해 주세요.<br>
-          • TV로 미러링(Smart View / AirPlay)한 뒤 <b>[TV 미러링 모드]</b>를 누르면 화면이 깔끔하게 확대됩니다.
+          • TV로 미러링한 뒤 <b>[TV 미러링 모드]</b>를 누르면 화면이 깔끔하게 확대됩니다.
         </div>
       </div>
     </div>
 
-    <!-- 기록 탭 -->
-    <div id="logView" class="hidden">
+    <!-- ==================== 기록 & 통계 대시보드 탭 ==================== -->
+    <div id="logView" class="hidden dash-stack">
+      <!-- 검색 및 필터 바 -->
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h2 style="margin:0; font-size:1.1rem;">저장된 운동 기록</h2>
-          <button id="clearLogBtn" class="chip-btn">전체 삭제</button>
+        <div class="filter-top">
+          <div class="range-chips" id="rangeChips">
+            <button class="chip-btn active" data-range="7">최근 7일</button>
+            <button class="chip-btn" data-range="30">최근 30일</button>
+            <button class="chip-btn" data-range="today">오늘</button>
+            <button class="chip-btn" data-range="all">전체</button>
+          </div>
+          <button id="resetFilterBtn" class="chip-btn">필터 초기화</button>
+        </div>
+
+        <div class="filter-grid">
+          <div>
+            <label for="searchInput">키워드 검색 (이름·종목·메모)</label>
+            <input id="searchInput" type="text" placeholder="검색어 입력..." />
+          </div>
+          <div>
+            <label for="filterEx">종목</label>
+            <select id="filterEx">
+              <option value="all">전체 종목</option>
+              <option value="both_hands">두 손 흔들기</option>
+              <option value="left_hand">왼손 흔들기</option>
+              <option value="right_hand">오른손 흔들기</option>
+              <option value="squat">스쿼트</option>
+              <option value="left_leg">왼발 들기</option>
+              <option value="right_leg">오른발 들기</option>
+              <option value="plate_spin">접시 돌리기</option>
+            </select>
+          </div>
+          <div>
+            <label for="dateFrom">시작일</label>
+            <input id="dateFrom" type="date" />
+          </div>
+          <div>
+            <label for="dateTo">종료일</label>
+            <input id="dateTo" type="date" />
+          </div>
+          <div>
+            <label for="sortBy">정렬</label>
+            <select id="sortBy">
+              <option value="newest">최신순</option>
+              <option value="oldest">오래된순</option>
+              <option value="value_desc">기록 높은순</option>
+              <option value="duration_desc">운동시간 긴순</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1단: 핵심 KPI 카드 4칸 -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">총 운동 건수</div>
+          <div class="kpi-val sky" id="kpiSessions">0</div>
+          <div class="kpi-delta" id="kpiSessionsDelta">선택 기간 기준</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">누적 횟수 / 바퀴</div>
+          <div class="kpi-val emerald" id="kpiReps">0</div>
+          <div class="kpi-delta" id="kpiHoldSub">버티기 누적 0.0초</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">총 운동 시간</div>
+          <div class="kpi-val amber" id="kpiDuration">00:00</div>
+          <div class="kpi-delta" id="kpiAvgDuration">평균 0초/회</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">연속 운동 일수</div>
+          <div class="kpi-val" id="kpiStreak">0일</div>
+          <div class="kpi-delta">전체 기록 기준</div>
+        </div>
+      </div>
+
+      <!-- 2단: 일자별 추이 그래프 + 종목별 비중 -->
+      <div class="dash-charts">
+        <div class="card">
+          <div class="card-title">
+            <span>일자별 운동 추이 (분)</span>
+            <span style="font-size:0.78rem; color:#94a3b8;" id="trendSub">막대 클릭 시 해당일 필터</span>
+          </div>
+          <canvas id="trendCanvas" width="540" height="210"></canvas>
+          <div class="chart-hint" id="trendTooltip">막대를 클릭하면 아래 목록이 해당 날짜 기록만 보여줍니다.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>종목별 참여 비중</span>
+            <span style="font-size:0.78rem; color:#94a3b8;">항목 클릭 시 필터</span>
+          </div>
+          <div class="share-list" id="shareList"></div>
+        </div>
+      </div>
+
+      <!-- 3단: 종목별 최고 기록 (PR) -->
+      <div class="card">
+        <div class="card-title">
+          <span>종목별 최고 기록 (PR)</span>
+          <span style="font-size:0.78rem; color:#94a3b8;">전체 기간 기준</span>
+        </div>
+        <div class="pr-grid" id="prGrid"></div>
+      </div>
+
+      <!-- 4단: 상세 기록 리스트 + 백업/복원 -->
+      <div class="card">
+        <div class="card-title">
+          <span>상세 운동 기록</span>
+          <span style="font-size:0.82rem; color:#38bdf8;" id="resultCountLabel">0건</span>
         </div>
         <div id="logList"></div>
-        <button id="csvBtn" class="action-btn secondary" style="margin-top:12px;">CSV 파일로 내보내기</button>
+
+        <div class="backup-bar">
+          <button id="csvBtn" class="action-btn secondary">검색 결과 CSV 다운로드</button>
+          <button id="jsonExportBtn" class="action-btn secondary">JSON 전체 백업</button>
+          <label class="action-btn secondary" style="display:inline-flex; align-items:center; justify-content:center; margin-bottom:0; cursor:pointer;">
+            JSON 복원
+            <input id="jsonImportInput" type="file" accept=".json,application/json" style="display:none;" />
+          </label>
+          <button id="clearLogBtn" class="chip-btn danger" style="margin-left:auto;">전체 삭제</button>
+        </div>
       </div>
     </div>
   </main>
@@ -327,12 +496,15 @@
       right_leg:  { name: '오른발 들기', unit: '초', mode: 'hold' },
       plate_spin: { name: '접시 돌리기', unit: '바퀴', mode: 'spin' }
     };
+    const EX_KEYS = Object.keys(EXERCISE_MAP);
 
-    const STORAGE_KEY_RECORDS = 'solo_motion_records_v1';
+    const STORAGE_KEY_V2 = 'solo_motion_records_v2';
+    const STORAGE_KEY_V1 = 'solo_motion_records_v1';
     const STORAGE_KEY_NAME = 'solo_motion_user_name';
 
     // DOM 참조
     const userNameInput = document.getElementById('userName');
+    const workoutMemoInput = document.getElementById('workoutMemo');
     const ttsBtn = document.getElementById('ttsBtn');
     const tvModeBtn = document.getElementById('tvModeBtn');
     const statusBadge = document.getElementById('statusBadge');
@@ -348,7 +520,7 @@
     const leftLeg = document.getElementById('leftLeg');
     const rightLeg = document.getElementById('rightLeg');
 
-    // Canvas 시각화
+    // 운동 Canvas
     const canvas = document.getElementById('vizCanvas');
     const ctx = canvas.getContext('2d');
     const magHistory = new Array(60).fill(0);
@@ -372,7 +544,33 @@
     let squatDown = false;
     let visitedQuads = new Set();
 
-    // TTS 음성 안내 (오프라인 브라우저 내장)
+    // 날짜 유틸 (로컬 기준 YYYY-MM-DD)
+    function toDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    function parseDateToKey(str) {
+      const d = new Date(str);
+      return Number.isNaN(d.getTime()) ? toDateKey(new Date()) : toDateKey(d);
+    }
+    function genId() {
+      return `rec_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+    function formatTime(sec) {
+      const s = Math.floor(sec || 0);
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // TTS 음성 안내
     function speak(text) {
       if (!ttsEnabled || !('speechSynthesis' in window)) return;
       try {
@@ -409,7 +607,7 @@
     tabLog.addEventListener('click', () => {
       tabLog.classList.add('active'); tabWork.classList.remove('active');
       logView.classList.remove('hidden'); workView.classList.add('hidden');
-      renderLogs();
+      renderDashboard();
     });
 
     // 종목 선택
@@ -435,12 +633,7 @@
       return name;
     }
 
-    function formatTime(sec) {
-      const s = Math.floor(sec || 0);
-      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    }
-
-    // Wake Lock (화면 꺼짐 방지)
+    // Wake Lock
     async function requestWakeLock() {
       if ('wakeLock' in navigator) {
         try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
@@ -494,18 +687,15 @@
       }
     }
 
-    // Canvas 그래프 / 궤적
     function drawWave(mag) {
       magHistory.push(mag || 0);
       if (magHistory.length > 60) magHistory.shift();
-
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const thY = canvas.height - (14.5 / 32) * canvas.height;
       ctx.strokeStyle = '#ef4444';
       ctx.setLineDash([6, 6]);
       ctx.beginPath(); ctx.moveTo(0, thY); ctx.lineTo(canvas.width, thY); ctx.stroke();
       ctx.setLineDash([]);
-
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -519,49 +709,34 @@
     }
 
     function drawOrbit(b, g) {
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const r = 52;
+      const cx = canvas.width / 2, cy = canvas.height / 2, r = 52;
       const x = cx + Math.max(-1, Math.min(1, (g || 0) / 35)) * r;
       const y = cy + Math.max(-1, Math.min(1, (b || 0) / 35)) * r;
-
       orbitPoints.push({ x, y });
       if (orbitPoints.length > 40) orbitPoints.shift();
-
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-
-      ctx.strokeStyle = '#34d399';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 4;
       ctx.beginPath();
-      orbitPoints.forEach((pt, i) => {
-        if (i === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
-      });
+      orbitPoints.forEach((pt, i) => { if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
       ctx.stroke();
-
       ctx.fillStyle = '#fbbf24';
       ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 센서 이벤트 처리
+    // 센서 이벤트
     function handleOrientation(e) {
       beta = e.beta || 0;
       gamma = e.gamma || 0;
-
       if (!isRunning || selectedEx !== 'plate_spin') return;
       const now = Date.now();
-      const radius = Math.sqrt(beta * beta + gamma * gamma);
-      if (radius < 12) return;
-
+      if (Math.sqrt(beta * beta + gamma * gamma) < 12) return;
       let q = 0;
       if (beta >= 0 && gamma >= 0) q = 1;
       else if (beta >= 0 && gamma < 0) q = 2;
       else if (beta < 0 && gamma < 0) q = 3;
       else q = 4;
-
       visitedQuads.add(q);
       if (visitedQuads.size === 4 && now - lastRepTime > 500) {
         visitedQuads.clear();
@@ -578,25 +753,18 @@
       const now = Date.now();
       const acc = e.accelerationIncludingGravity || e.acceleration;
       if (!acc) return;
-
-      const x = acc.x || 0, y = acc.y || 0, z = acc.z || 0;
-      const mag = Math.sqrt(x * x + y * y + z * z);
+      const mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
 
       if (selectedEx === 'both_hands' || selectedEx === 'left_hand' || selectedEx === 'right_hand') {
         if (mag > 14.5 && now - lastRepTime > 320) {
-          count += 1;
-          lastRepTime = now;
-          bigCount.textContent = count;
+          count += 1; lastRepTime = now; bigCount.textContent = count;
           if (navigator.vibrate) navigator.vibrate(35);
           speak(`${count}`);
         }
       } else if (selectedEx === 'squat') {
         if (mag < 8.2) squatDown = true;
         if (squatDown && mag > 12.2 && now - lastRepTime > 700) {
-          squatDown = false;
-          count += 1;
-          lastRepTime = now;
-          bigCount.textContent = count;
+          squatDown = false; count += 1; lastRepTime = now; bigCount.textContent = count;
           if (navigator.vibrate) navigator.vibrate(50);
           speak(`${count}`);
         }
@@ -604,7 +772,6 @@
         unstable = Math.abs(mag - 9.8) > 3.2;
       }
 
-      // 20Hz(50ms) 화면 갱신 스로틀링
       if (now - lastDrawTime >= 50) {
         lastDrawTime = now;
         const info = EXERCISE_MAP[selectedEx];
@@ -626,17 +793,12 @@
     }
 
     async function startExercise() {
-      // iOS 13+ 모션 센서 권한 요청
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
         try {
           const perm = await DeviceMotionEvent.requestPermission();
-          if (perm !== 'granted') {
-            alert('모션 센서 권한이 거부되었습니다. Safari 설정에서 허용해 주세요.');
-            return;
-          }
+          if (perm !== 'granted') return alert('모션 센서 권한을 허용해야 측정할 수 있습니다.');
         } catch (err) {
-          alert('센서 권한 요청 중 오류가 발생했습니다: ' + err.message);
-          return;
+          return alert('센서 권한 요청 오류: ' + err.message);
         }
       }
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -673,20 +835,26 @@
       releaseWakeLock();
 
       const info = EXERCISE_MAP[selectedEx];
-      const durationSec = (Date.now() - startTime) / 1000;
+      const now = new Date();
+      const durationSec = (now.getTime() - startTime) / 1000;
       const rec = {
-        date: new Date().toLocaleString('ko-KR'),
+        id: genId(),
+        isoDate: now.toISOString(),
+        dateKey: toDateKey(now),
         userName: getUserName(),
         exercise: selectedEx,
         exerciseName: info.name,
+        mode: info.mode,
         count,
         holdSec: Number(holdSec.toFixed(1)),
-        durationSec: Number(durationSec.toFixed(1))
+        durationSec: Number(durationSec.toFixed(1)),
+        memo: workoutMemoInput.value.trim()
       };
 
       const list = loadRecords();
       list.unshift(rec);
-      localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(list));
+      saveRecords(list);
+      workoutMemoInput.value = '';
 
       toggleBtn.textContent = '센서 켜기 & 운동 시작';
       toggleBtn.className = 'action-btn start';
@@ -702,53 +870,451 @@
       else startExercise();
     });
 
-    // 기록 관리
-    function loadRecords() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_RECORDS) || '[]'); }
-      catch { return []; }
+    // ==================== 기록 저장소 (v1 -> v2 자동 마이그레이션) ====================
+    function normalizeRecord(r) {
+      const ex = EXERCISE_MAP[r.exercise] ? r.exercise : 'both_hands';
+      const info = EXERCISE_MAP[ex];
+      const iso = r.isoDate || (r.date ? new Date(r.date).toISOString() : new Date().toISOString());
+      const validIso = Number.isNaN(new Date(iso).getTime()) ? new Date().toISOString() : iso;
+      return {
+        id: r.id || genId(),
+        isoDate: validIso,
+        dateKey: r.dateKey || parseDateToKey(validIso),
+        userName: String(r.userName || '사용자'),
+        exercise: ex,
+        exerciseName: r.exerciseName || info.name,
+        mode: r.mode || info.mode,
+        count: Number(r.count) || 0,
+        holdSec: Number(r.holdSec) || 0,
+        durationSec: Number(r.durationSec) || 0,
+        memo: String(r.memo || '')
+      };
     }
 
-    function renderLogs() {
-      const list = loadRecords();
-      const box = document.getElementById('logList');
-      if (!list.length) {
-        box.innerHTML = '<div class="empty-msg">저장된 기록이 없습니다.</div>';
+    function loadRecords() {
+      try {
+        const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+        if (rawV2) {
+          const parsed = JSON.parse(rawV2);
+          return Array.isArray(parsed) ? parsed.map(normalizeRecord) : [];
+        }
+        const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
+        if (rawV1) {
+          const migrated = (JSON.parse(rawV1) || []).map(normalizeRecord);
+          saveRecords(migrated);
+          return migrated;
+        }
+        return [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords(list) {
+      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(list));
+    }
+
+    // ==================== 대시보드 필터/통계/렌더링 ====================
+    const filterState = {
+      range: '7',
+      keyword: '',
+      exercise: 'all',
+      dateFrom: '',
+      dateTo: '',
+      sortBy: 'newest'
+    };
+
+    const searchInput = document.getElementById('searchInput');
+    const filterEx = document.getElementById('filterEx');
+    const dateFrom = document.getElementById('dateFrom');
+    const dateTo = document.getElementById('dateTo');
+    const sortBy = document.getElementById('sortBy');
+    const trendCanvas = document.getElementById('trendCanvas');
+    const trendCtx = trendCanvas.getContext('2d');
+    let trendBarHitAreas = [];
+
+    function applyRangePreset(range) {
+      filterState.range = range;
+      const today = new Date();
+      if (range === 'today') {
+        const k = toDateKey(today);
+        filterState.dateFrom = k; filterState.dateTo = k;
+      } else if (range === '7' || range === '30') {
+        const days = Number(range) - 1;
+        const start = new Date(today);
+        start.setDate(today.getDate() - days);
+        filterState.dateFrom = toDateKey(start);
+        filterState.dateTo = toDateKey(today);
+      } else {
+        filterState.dateFrom = ''; filterState.dateTo = '';
+      }
+      dateFrom.value = filterState.dateFrom;
+      dateTo.value = filterState.dateTo;
+
+      document.querySelectorAll('#rangeChips .chip-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.range === range);
+      });
+      renderDashboard();
+    }
+
+    document.querySelectorAll('#rangeChips .chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyRangePreset(btn.dataset.range));
+    });
+    searchInput.addEventListener('input', () => { filterState.keyword = searchInput.value.trim().toLowerCase(); renderDashboard(); });
+    filterEx.addEventListener('change', () => { filterState.exercise = filterEx.value; renderDashboard(); });
+    dateFrom.addEventListener('change', () => { filterState.dateFrom = dateFrom.value; clearRangeActive(); renderDashboard(); });
+    dateTo.addEventListener('change', () => { filterState.dateTo = dateTo.value; clearRangeActive(); renderDashboard(); });
+    sortBy.addEventListener('change', () => { filterState.sortBy = sortBy.value; renderDashboard(); });
+
+    function clearRangeActive() {
+      filterState.range = 'custom';
+      document.querySelectorAll('#rangeChips .chip-btn').forEach(b => b.classList.remove('active'));
+    }
+
+    document.getElementById('resetFilterBtn').addEventListener('click', () => {
+      searchInput.value = '';
+      filterEx.value = 'all';
+      sortBy.value = 'newest';
+      filterState.keyword = '';
+      filterState.exercise = 'all';
+      filterState.sortBy = 'newest';
+      applyRangePreset('7');
+    });
+
+    function getFilteredRecords(allRecords) {
+      const kw = filterState.keyword;
+      const list = allRecords.filter(r => {
+        if (filterState.exercise !== 'all' && r.exercise !== filterState.exercise) return false;
+        if (filterState.dateFrom && r.dateKey < filterState.dateFrom) return false;
+        if (filterState.dateTo && r.dateKey > filterState.dateTo) return false;
+        if (kw) {
+          const hay = `${r.userName} ${r.exerciseName} ${r.memo}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (filterState.sortBy === 'oldest') return new Date(a.isoDate) - new Date(b.isoDate);
+        if (filterState.sortBy === 'duration_desc') return b.durationSec - a.durationSec;
+        if (filterState.sortBy === 'value_desc') {
+          const av = a.mode === 'hold' ? a.holdSec : a.count;
+          const bv = b.mode === 'hold' ? b.holdSec : b.count;
+          return bv - av;
+        }
+        return new Date(b.isoDate) - new Date(a.isoDate);
+      });
+      return list;
+    }
+
+    function calcStreak(allRecords) {
+      const dateSet = new Set(allRecords.map(r => r.dateKey));
+      if (!dateSet.size) return 0;
+      let streak = 0;
+      const cursor = new Date();
+      // 오늘 기록이 없어도 어제까지 이어져 있으면 유지
+      if (!dateSet.has(toDateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+      while (dateSet.has(toDateKey(cursor))) {
+        streak += 1;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      return streak;
+    }
+
+    function renderKPIs(filtered, allRecords) {
+      const sessions = filtered.length;
+      const totalReps = filtered.reduce((acc, r) => acc + (r.mode === 'hold' ? 0 : r.count), 0);
+      const totalHold = filtered.reduce((acc, r) => acc + (r.mode === 'hold' ? r.holdSec : 0), 0);
+      const totalSec = filtered.reduce((acc, r) => acc + r.durationSec, 0);
+      const avgSec = sessions ? Math.round(totalSec / sessions) : 0;
+
+      document.getElementById('kpiSessions').textContent = `${sessions}건`;
+      document.getElementById('kpiReps').textContent = totalReps.toLocaleString();
+      document.getElementById('kpiHoldSub').textContent = `버티기 누적 ${totalHold.toFixed(1)}초`;
+      document.getElementById('kpiDuration').textContent = formatTime(totalSec);
+      document.getElementById('kpiAvgDuration').textContent = `평균 ${avgSec}초/회`;
+      document.getElementById('kpiStreak').textContent = `${calcStreak(allRecords)}일`;
+    }
+
+    function renderTrendChart(filtered) {
+      const map = new Map();
+      if (filterState.range === '7' || filterState.range === '30') {
+        const days = Number(filterState.range);
+        const today = new Date();
+        for (let i = days - 1; i >= 0; i--) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - i);
+          map.set(toDateKey(d), { durSec: 0, count: 0 });
+        }
+      }
+      filtered.forEach(r => {
+        const cur = map.get(r.dateKey) || { durSec: 0, count: 0 };
+        cur.durSec += r.durationSec;
+        cur.count += 1;
+        map.set(r.dateKey, cur);
+      });
+
+      const entries = Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+      const w = trendCanvas.width, h = trendCanvas.height;
+      trendCtx.clearRect(0, 0, w, h);
+      trendBarHitAreas = [];
+
+      if (!entries.length) {
+        trendCtx.fillStyle = '#64748b';
+        trendCtx.font = '14px system-ui';
+        trendCtx.textAlign = 'center';
+        trendCtx.fillText('표시할 추이 데이터가 없습니다.', w / 2, h / 2);
         return;
       }
-      box.innerHTML = list.map(r => {
-        const info = EXERCISE_MAP[r.exercise] || { mode: 'count', unit: '회' };
-        const val = info.mode === 'hold' ? `${r.holdSec}초` : `${r.count}${info.unit}`;
-        return `
-          <div class="log-item">
-            <div>
-              <div><strong>${r.userName}</strong> · ${r.exerciseName}</div>
-              <div class="log-meta">${r.date} (${Math.round(r.durationSec)}초 진행)</div>
-            </div>
-            <div class="log-val">${val}</div>
+
+      const maxMin = Math.max(1, ...entries.map(e => e[1].durSec / 60));
+      const padL = 36, padR = 14, padT = 18, padB = 30;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const step = plotW / entries.length;
+      const barW = Math.max(6, Math.min(34, step * 0.62));
+
+      // 기준선
+      trendCtx.strokeStyle = '#334155';
+      trendCtx.lineWidth = 1;
+      trendCtx.beginPath(); trendCtx.moveTo(padL, padT + plotH); trendCtx.lineTo(w - padR, padT + plotH); trendCtx.stroke();
+
+      trendCtx.fillStyle = '#94a3b8';
+      trendCtx.font = '11px system-ui';
+      trendCtx.textAlign = 'right';
+      trendCtx.fillText(`${Math.ceil(maxMin)}분`, padL - 6, padT + 10);
+      trendCtx.fillText('0', padL - 6, padT + plotH);
+
+      entries.forEach(([key, val], i) => {
+        const min = val.durSec / 60;
+        const barH = val.durSec > 0 ? Math.max(4, (min / maxMin) * plotH) : 2;
+        const x = padL + i * step + (step - barW) / 2;
+        const y = padT + plotH - barH;
+        const isMax = val.durSec > 0 && min === maxMin;
+        trendCtx.fillStyle = val.durSec === 0 ? '#1e293b' : (isMax ? '#34d399' : '#38bdf8');
+        trendCtx.fillRect(x, y, barW, barH);
+
+        trendBarHitAreas.push({ x, y: padT, w: barW, h: plotH + padB, dateKey: key, count: val.count, min });
+
+        // 라벨 간격 조절
+        const showLabel = entries.length <= 10 || i === 0 || i === entries.length - 1 || i % Math.ceil(entries.length / 6) === 0;
+        if (showLabel) {
+          trendCtx.fillStyle = '#94a3b8';
+          trendCtx.font = '10px system-ui';
+          trendCtx.textAlign = 'center';
+          trendCtx.fillText(key.slice(5), x + barW / 2, h - 10);
+        }
+      });
+    }
+
+    trendCanvas.addEventListener('click', (e) => {
+      const rect = trendCanvas.getBoundingClientRect();
+      const scaleX = trendCanvas.width / rect.width;
+      const cx = (e.clientX - rect.left) * scaleX;
+      const hit = trendBarHitAreas.find(b => cx >= b.x - 4 && cx <= b.x + b.w + 4);
+      if (!hit) return;
+      document.getElementById('trendTooltip').textContent =
+        `${hit.dateKey}: ${hit.count}건 · ${hit.min.toFixed(1)}분 (날짜 필터 적용됨)`;
+      filterState.dateFrom = hit.dateKey;
+      filterState.dateTo = hit.dateKey;
+      dateFrom.value = hit.dateKey;
+      dateTo.value = hit.dateKey;
+      clearRangeActive();
+      renderDashboard();
+    });
+
+    function renderShareList(filtered) {
+      const box = document.getElementById('shareList');
+      const total = filtered.length;
+      if (!total) {
+        box.innerHTML = '<div class="empty-msg">선택 기간의 종목 데이터가 없습니다.</div>';
+        return;
+      }
+      const counts = {};
+      EX_KEYS.forEach(k => counts[k] = 0);
+      filtered.forEach(r => counts[r.exercise] = (counts[r.exercise] || 0) + 1);
+
+      const rows = EX_KEYS
+        .map(k => ({ key: k, name: EXERCISE_MAP[k].name, cnt: counts[k], pct: Math.round((counts[k] / total) * 100) }))
+        .filter(item => item.cnt > 0)
+        .sort((a, b) => b.cnt - a.cnt);
+
+      box.innerHTML = rows.map(item => `
+        <div class="share-row ${filterState.exercise === item.key ? 'selected' : ''}" data-ex="${item.key}">
+          <div class="share-head">
+            <span><strong>${item.name}</strong></span>
+            <span style="color:#94a3b8;">${item.cnt}건 (${item.pct}%)</span>
           </div>
-        `;
+          <div class="share-bar-bg">
+            <div class="share-bar-fill" style="width:${item.pct}%;"></div>
+          </div>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('.share-row').forEach(el => {
+        el.addEventListener('click', () => {
+          const clicked = el.dataset.ex;
+          const next = filterState.exercise === clicked ? 'all' : clicked;
+          filterState.exercise = next;
+          filterEx.value = next;
+          renderDashboard();
+        });
+      });
+    }
+
+    function renderPRs(allRecords) {
+      const grid = document.getElementById('prGrid');
+      grid.innerHTML = EX_KEYS.map(key => {
+        const info = EXERCISE_MAP[key];
+        const recs = allRecords.filter(r => r.exercise === key);
+        if (!recs.length) {
+          return `
+            <div class="pr-card">
+              <div class="pr-name">${info.name}</div>
+              <div class="pr-val" style="color:#475569;">-</div>
+              <div class="pr-date">기록 없음</div>
+            </div>`;
+        }
+        let best = recs[0];
+        recs.forEach(r => {
+          const curVal = info.mode === 'hold' ? r.holdSec : r.count;
+          const bestVal = info.mode === 'hold' ? best.holdSec : best.count;
+          if (curVal > bestVal) best = r;
+        });
+        const display = info.mode === 'hold' ? `${best.holdSec.toFixed(1)}초` : `${best.count}${info.unit}`;
+        return `
+          <div class="pr-card">
+            <div class="pr-name">${info.name}</div>
+            <div class="pr-val">${display}</div>
+            <div class="pr-date">${best.dateKey}</div>
+          </div>`;
       }).join('');
     }
 
-    document.getElementById('clearLogBtn').addEventListener('click', () => {
-      if (!confirm('저장된 모든 운동 기록을 삭제할까요?')) return;
-      localStorage.removeItem(STORAGE_KEY_RECORDS);
-      renderLogs();
-    });
+    function renderLogList(filtered) {
+      const box = document.getElementById('logList');
+      document.getElementById('resultCountLabel').textContent = `${filtered.length}건`;
+      if (!filtered.length) {
+        box.innerHTML = '<div class="empty-msg">조건에 맞는 기록이 없습니다. 오늘 첫 운동을 시작해 보세요!</div>';
+        return;
+      }
+      box.innerHTML = filtered.map(r => {
+        const info = EXERCISE_MAP[r.exercise] || { mode: 'count', unit: '회' };
+        const val = info.mode === 'hold' ? `${r.holdSec.toFixed(1)}초` : `${r.count}${info.unit}`;
+        const dateStr = new Date(r.isoDate).toLocaleString('ko-KR');
+        const memoHtml = r.memo ? `<div class="log-memo">${escapeHtml(r.memo)}</div>` : '';
+        return `
+          <div class="log-item">
+            <div class="log-main">
+              <div><strong>${escapeHtml(r.userName)}</strong> · ${escapeHtml(r.exerciseName)}</div>
+              <div class="log-meta">${dateStr} · 진행 ${Math.round(r.durationSec)}초</div>
+              ${memoHtml}
+            </div>
+            <div class="log-side">
+              <div class="log-val">${val}</div>
+              <div class="log-actions">
+                <button class="mini-btn" data-edit="${r.id}">메모</button>
+                <button class="mini-btn del" data-del="${r.id}">삭제</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
 
-    document.getElementById('csvBtn').addEventListener('click', () => {
+      box.querySelectorAll('[data-edit]').forEach(btn => {
+        btn.addEventListener('click', () => editMemo(btn.dataset.edit));
+      });
+      box.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => deleteRecord(btn.dataset.del));
+      });
+    }
+
+    function editMemo(id) {
       const list = loadRecords();
-      if (!list.length) return alert('내보낼 기록이 없습니다.');
-      const header = '날짜,이름,종목,횟수,버티기시간(초),총운동시간(초)\n';
-      const rows = list.map(r =>
-        `"${r.date}","${r.userName}","${r.exerciseName}",${r.count},${r.holdSec},${r.durationSec}`
+      const target = list.find(r => r.id === id);
+      if (!target) return;
+      const updated = prompt('메모를 수정하세요:', target.memo || '');
+      if (updated === null) return;
+      target.memo = updated.trim();
+      saveRecords(list);
+      renderDashboard();
+    }
+
+    function deleteRecord(id) {
+      if (!confirm('이 운동 기록을 삭제할까요?')) return;
+      const list = loadRecords().filter(r => r.id !== id);
+      saveRecords(list);
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const allRecords = loadRecords();
+      const filtered = getFilteredRecords(allRecords);
+      renderKPIs(filtered, allRecords);
+      renderTrendChart(filtered);
+      renderShareList(filtered);
+      renderPRs(allRecords);
+      renderLogList(filtered);
+    }
+
+    // 백업 / 복원 / 삭제
+    document.getElementById('csvBtn').addEventListener('click', () => {
+      const filtered = getFilteredRecords(loadRecords());
+      if (!filtered.length) return alert('내보낼 검색 결과가 없습니다.');
+      const header = '날짜,이름,종목,횟수,버티기시간(초),총운동시간(초),메모\n';
+      const rows = filtered.map(r =>
+        `"${new Date(r.isoDate).toLocaleString('ko-KR')}","${r.userName.replace(/"/g, '""')}","${r.exerciseName}",${r.count},${r.holdSec},${r.durationSec},"${(r.memo || '').replace(/"/g, '""')}"`
       ).join('\n');
       const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `motion_records_${Date.now()}.csv`;
+      a.download = `motion_records_${toDateKey(new Date())}.csv`;
       a.click();
     });
+
+    document.getElementById('jsonExportBtn').addEventListener('click', () => {
+      const all = loadRecords();
+      if (!all.length) return alert('백업할 기록이 없습니다.');
+      const blob = new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `motion_backup_${toDateKey(new Date())}.json`;
+      a.click();
+    });
+
+    document.getElementById('jsonImportInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!Array.isArray(parsed)) return alert('올바른 JSON 백업 파일이 아닙니다.');
+          const incoming = parsed.map(normalizeRecord);
+          const existing = loadRecords();
+          const map = new Map();
+          [...existing, ...incoming].forEach(r => map.set(r.id, r));
+          const merged = Array.from(map.values()).sort((a, b) => new Date(b.isoDate) - new Date(a.isoDate));
+          saveRecords(merged);
+          renderDashboard();
+          alert(`복원 완료! (총 ${merged.length}건)`);
+        } catch {
+          alert('파일을 읽는 중 오류가 발생했습니다.');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('clearLogBtn').addEventListener('click', () => {
+      if (!confirm('저장된 모든 운동 기록을 삭제할까요?')) return;
+      localStorage.removeItem(STORAGE_KEY_V2);
+      localStorage.removeItem(STORAGE_KEY_V1);
+      renderDashboard();
+    });
+
+    // 초기 기간 프리셋 세팅
+    applyRangePreset('7');
   </script>
 </body>
 </html>
